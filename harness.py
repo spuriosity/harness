@@ -54,14 +54,28 @@ def run(config: HarnessConfig):
     config.log(f"  Spec:           {config.spec_file}", always=True)
     config.log(f"  Workspace:      {config.workspace_dir}", always=True)
     config.log(f"  Max iterations: {config.max_iterations}", always=True)
-    config.log(f"  Test command:   {config.test_command}", always=True)
+    config.log(f"  Test command:   {config.test_command or '(none — tests skipped)'}", always=True)
     config.log(f"  Verbose:        {config.verbose}", always=True)
     config.log("=" * 60, always=True)
 
+    # ── Resume handling ───────────────────────────────────────────────
     evaluator_feedback = None
+    start_iteration = 1
+
+    if config.resume and progress["completed_iterations"]:
+        completed = len(progress["completed_iterations"])
+        last = progress["completed_iterations"][-1]
+
+        if progress["status"] == "approved":
+            config.log("\n✓ Previous run already APPROVED. Nothing to resume.", always=True)
+            return
+
+        start_iteration = completed + 1
+        evaluator_feedback = last.get("feedback") or last.get("summary")
+        config.log(f"[resume] Resuming from iteration {start_iteration} ({completed} completed).", always=True)
 
     # ── Main loop: generate → test → judge → repeat ──────────────────
-    for i in range(1, config.max_iterations + 1):
+    for i in range(start_iteration, config.max_iterations + 1):
         config.log(f"\n{'='*60}", always=True)
         config.log(f"ITERATION {i}/{config.max_iterations}", always=True)
         config.log(f"{'='*60}", always=True)
@@ -95,6 +109,7 @@ def run(config: HarnessConfig):
             "tests_passed": tests_passed,
             "judge_approved": approved,
             "summary": feedback[:200],
+            "feedback": feedback,
             "duration_s": round(gen_duration, 1),
         }
         progress["completed_iterations"].append(iteration_record)

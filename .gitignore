@@ -1,4 +1,23 @@
+# Harness output — regenerated each run
 workspace/
 progress.json
+SPEC.md
+
+# Python
 __pycache__/
 *.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+*.swp
+*.swo
+*~
+.idea/
+.vscode/

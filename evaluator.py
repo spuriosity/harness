@@ -8,6 +8,10 @@ from config import HarnessConfig, PROMPTS_DIR
 
 def run_tests(config: HarnessConfig) -> tuple[bool, str]:
     """Execute the test command in the workspace. Returns (passed, output)."""
+    if config.test_command is None:
+        config.log("[evaluator] No test runner detected — skipping tests (pass).", always=True)
+        return True, "No test runner detected. Skipped."
+
     config.log(f"[evaluator] Running tests: {config.test_command}", always=True)
 
     result = subprocess.run(
@@ -35,7 +39,7 @@ def _collect_workspace_files(workspace: Path, max_chars: int = 50_000) -> str:
     collected = []
     total = 0
     for f in sorted(workspace.rglob("*")):
-        if f.is_file() and f.suffix in (".py", ".js", ".ts", ".html", ".css", ".md", ".json", ".yaml", ".toml"):
+        if f.is_file() and f.suffix in (".py", ".go", ".rs", ".js", ".ts", ".html", ".css", ".md", ".json", ".yaml", ".toml"):
             try:
                 content = f.read_text()
             except (UnicodeDecodeError, PermissionError):
@@ -80,7 +84,9 @@ def run_judge(config: HarnessConfig, spec: str, test_output: str) -> tuple[bool,
     config.log(feedback[:3000] + ("..." if len(feedback) > 3000 else ""), always=False)
     config.log("--- END JUDGE FEEDBACK ---\n", always=False)
 
-    # The judge must include APPROVED or REJECTED as the first word of its response
-    approved = feedback.upper().startswith("APPROVED")
+    # The judge must include APPROVED or REJECTED as the first word of its response.
+    # Strip leading markdown formatting (bold, headers, whitespace) before checking.
+    verdict_text = feedback.lstrip("*# \n\t").upper()
+    approved = verdict_text.startswith("APPROVED")
 
     return approved, feedback
